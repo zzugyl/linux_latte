@@ -229,7 +229,7 @@ static const struct i2c_device_id bq27xxx_i2c_id_table[] = {
 	{ .name = "bq27210", .driver_data = BQ27010 },
 	{ .name = "bq27500", .driver_data = BQ2750X },
 	{ .name = "bq27510", .driver_data = BQ2751X },
-	{ .name = "bq27520", .driver_data = BQ2752X },
+	{ .name = "bq27520", .driver_data = BQ27520 },
 	{ .name = "bq27500-1", .driver_data = BQ27500 },
 	{ .name = "bq27510g1", .driver_data = BQ27510G1 },
 	{ .name = "bq27510g2", .driver_data = BQ27510G2 },
