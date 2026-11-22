@@ -53,6 +53,11 @@ jobs:
           git log -1 --oneline
           git config --global --add safe.directory "$PWD"
 
+      - name: Configure kernel
+        run: |
+          make O=out ARCH=x86 LLVM=1 xiaomipad2_defconfig
+          make O=out ARCH=x86 LLVM=1 olddefconfig
+
       - name: Build kernel deb packages
         run: ./build.sh deb-pkg
 
