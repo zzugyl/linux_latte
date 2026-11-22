@@ -1,0 +1,77 @@
+name: Build kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Parallel build jobs"
+        required: false
+        default: "4"
+      upload_artifact:
+        description: "Upload deb artifacts"
+        required: false
+        default: "true"
+
+concurrency:
+  group: kernel-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DPKG_FLAGS: --no-check-builddeps
+      JOBS: ${{ inputs.jobs || '4' }}
+      KCFLAGS: -march=slm -mtune=slm
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang lld llvm flex bison \
+            libelf-dev libssl-dev libncurses-dev \
+            bc kmod cpio rsync zstd lz4 xz-utils \
+            dwarves python3 perl fakeroot dpkg-dev debhelper git
+
+      - name: Show environment
+        run: |
+          df -h .
+          nproc
+          free -h
+          clang --version | head -1
+          git log -1 --oneline
+          git config --global --add safe.directory "$PWD"
+
+      - name: Build kernel deb packages
+        run: ./build.sh deb-pkg
+
+      - name: Collect artifacts
+        id: collect
+        run: |
+          ls -lh linux-image-*.deb linux-headers-*.deb linux-libc-dev_*.deb
+          release="$(make O=out ARCH=x86 LLVM=1 kernelrelease | tail -1)"
+          echo "kernelrelease=$release" >> "$GITHUB_OUTPUT"
+          echo "kernelrelease=$release" >> "$GITHUB_ENV"
+
+      - name: Upload deb artifacts
+        if: ${{ inputs.upload_artifact == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-debs-${{ github.run_id }}
+          path: |
+            linux-image-*.deb
+            linux-headers-*.deb
+            linux-libc-dev_*.deb
+          if-no-files-found: error
+          retention-days: 14
